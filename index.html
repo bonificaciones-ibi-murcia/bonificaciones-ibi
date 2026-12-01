@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bonificaciones IBI – Consulta y solicitud</title>
+<style>
+:root{--red:#e2b900;--ink:#111111;--muted:#555555;--line:#c9c9c9;--pale:#fff8cc}
+*{box-sizing:border-box}body{margin:0;background:#f7f7f2;color:var(--ink);font:15px Arial,sans-serif}
+header{background:#111;border-bottom:1px solid var(--line);padding:18px max(20px,calc((100% - 1120px)/2))}
+header strong{color:#ffdf35;font-size:18px}.wrap{max-width:1120px;margin:24px auto;padding:0 18px}
+h1{font: bold 27px Georgia;margin:8px 0}h2{font: bold 21px Georgia;margin:0 0 12px}h3{font: bold 17px Georgia;margin:0 0 10px}
+p.sub{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0 18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:5px;padding:18px;margin:16px 0}
+.towns{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px}
+button,.town{cursor:pointer}.town{border:1px solid var(--line);background:#fff;text-align:left;border-radius:4px;padding:11px 10px;min-height:53px;color:var(--ink)}
+.town small{display:block;color:var(--muted);margin-top:4px}.town.active,.choice.active{border:2px solid #111;background:#fff2a8;color:#111}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:9px}
+.choice{border:1px solid var(--line);border-radius:4px;background:white;padding:14px;text-align:left;line-height:1.4}
+.row{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}.field{margin:12px 0}.field label{display:block;font-weight:bold;font-size:13px;margin-bottom:6px}
+input,select,textarea{width:100%;padding:10px;border:1px solid #9eabb9;border-radius:3px;font:inherit;background:white}
+.btn{background:#111;color:#ffdf35;border:0;border-radius:4px;padding:12px 18px;font-weight:bold}.btn.secondary{background:white;color:var(--ink);border:1px solid var(--line)}
+.info{border-left:5px solid #e2b900;background:#fffdf0;padding:14px;margin:14px 0}.req-list{margin:8px 0 0;padding-left:22px}.req-list li{margin:0 0 10px;line-height:1.5}.req-list li::marker{color:#111;font-weight:bold}.req-list{margin:8px 0 0;padding-left:22px}.req-list li{margin:0 0 10px;line-height:1.5}.req-list li::marker{color:#111;font-weight:bold}.result{background:#fff9ef;border:1px solid #e2d2b6;padding:16px;border-radius:4px}
+.big{font-size:34px;font-weight:bold;color:#111}.muted{color:var(--muted);font-size:13px}.hidden{display:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}.tab{padding:9px 13px;border:1px solid var(--line);background:white;border-radius:4px}.tab.active{background:#111;color:#ffdf35;border-color:#111}
+.req-list{padding-left:24px}.req-list li{margin:0 0 9px;line-height:1.5}.notice-no{background:#fff0b3;border:2px solid #111;padding:18px;font-weight:bold;line-height:1.5}.doc-list{font-size:13px}footer{color:var(--muted);font-size:12px;padding:20px 0}
+@media(max-width:760px){.row{grid-template-columns:1fr}.wrap{margin:12px auto}header{padding:15px}}
+</style></head><body>
+<header><strong>Administración tributaria · Bonificaciones del IBI</strong></header>
+<main class="wrap">
+<h1>Consulta de bonificaciones del IBI</h1>
+<p class="sub">Seleccione el municipio y la bonificación para consultar sus condiciones y, cuando los datos permiten determinarlo, calcular el porcentaje aplicable.</p>
+<div class="panel"><h2>¿En qué municipio está la vivienda?</h2><p class="sub">Elija el municipio al que corresponde el inmueble. La información se adapta a los datos del Excel facilitado y a la referencia normativa municipal indicada.</p><div id="towns" class="towns"></div></div>
+<div class="panel"><h2>1. ¿Qué bonificación quiere solicitar?</h2><div id="types" class="choices"></div></div>
+<div class="row">
+<section>
+<div class="panel"><h2>2. Características de la bonificación</h2><div id="characteristics"><p class="muted">Seleccione primero un municipio y una bonificación.</p></div><div id="calc"></div></div>
+<div class="panel"><h2>3. Datos del solicitante y del inmueble</h2>
+<div class="field"><label>Nombre y apellidos</label><input id="name" placeholder="Nombre y apellidos"></div>
+<div class="field"><label>NIF/NIE</label><input id="nif" placeholder="NIF/NIE"></div>
+<div class="field"><label>Domicilio del inmueble</label><input id="address" placeholder="Calle, número, bloque, piso..."></div>
+<div class="field"><label>Código postal</label><input id="postal" placeholder="Código postal"></div>
+<div class="field"><label>Referencia catastral</label><input id="cad" maxlength="20" placeholder="Referencia catastral"></div>
+<div class="field"><label>Correo electrónico</label><input id="email" type="email" placeholder="Correo electrónico"></div>
+<div class="field"><label>Observaciones</label><textarea id="notes" rows="3"></textarea></div>
+<button class="btn" onclick="makePDF()">Revisar y generar solicitud en PDF</button>
+<button class="btn secondary" onclick="window.print()">Imprimir / guardar página</button>
+<p class="muted">Esta primera versión es un prototipo de consulta. El PDF es un resumen de los datos introducidos, no un formulario oficial ni una presentación telemática.</p>
+</div></section>
+<aside><div class="panel"><h3>Información municipal</h3><div id="ordinance" class="muted">Seleccione un municipio.</div></div><div class="panel"><h3>Resultado de la consulta</h3><div id="summary" class="muted">El porcentaje aparecerá aquí cuando pueda determinarse con los datos disponibles.</div></div></aside>
+</div>
+<footer>Prototipo inicial elaborado a partir del Excel aportado. Antes de publicarlo o utilizarlo para resolver solicitudes, debe revisarse jurídicamente cada regla y completar los campos que el Excel no especifica con claridad.</footer>
+</main>
+<script>
+// Los datos se cargan desde datos-ibi.json, generado por Power Automate.
+let DATA = {};
+let ORDINANCE = {};
+
+function fechaLarga(fecha){
+ if(!/^\d{2}\/\d{2}\/\d{4}$/.test(fecha)) return fecha;
+ const [d,m,y]=fecha.split('/').map(Number);
+ const meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+ return `${d} de ${meses[m-1]} de ${y}`;
+}
+function ordinanceHTML(){
+ const o=ORDINANCE[town];
+ if(!o)return `<div class="info"><b>Ordenanza reguladora de las bonificaciones del IBI</b><br>Revisar ordenanza.</div>`;
+ const fechaPub=fechaLarga(o.published);
+ const bormLine=o.ref==='BORM nº 38' ? `BORM n.º 38, de ${esc(fechaPub)}` : `BORM, de ${esc(fechaPub)}`;
+ const publicacion=/^\d+$/.test(o.ref) ? `Publicación n.º ${esc(o.ref)}` : `Referencia: ${esc(o.ref)}`;
+ const entrada=o.effective==='Pendiente' ? 'Entrada en vigor: pendiente de confirmar' : `Entrada en vigor: ${esc(fechaLarga(o.effective))}`;
+ return `<div class="info"><b>Ordenanza reguladora de las bonificaciones del IBI</b><br>${bormLine}<br>${publicacion}<br>${entrada}</div>`;
+}
+
+const types=[
+["familia","Familia numerosa"],["solar","Energía solar / placas solares"],["vpo","Vivienda de protección oficial (VPO)"],["empresas","Empresas de urbanización, construcción y promoción inmobiliaria"]
+];
+let town=null,kind=null,category="general",value="";
+let townNames=[];
+const $=id=>document.getElementById(id);
+function sectionRows(){if(!town)return[];return DATA[town]}
+function textForType(){
+ const rows=sectionRows();const key={familia:"FAMILIA NUMEROSA",solar:"ENERGÍA SOLAR",vpo:"VIVIENDA DE PROTECCIÓN OFICIAL",empresas:"EMPRESAS DE URBANIZACIÓN"}[kind];
+ let start=rows.findIndex(r=>r.join(" ").toUpperCase().includes(key));
+ if(start<0)return [];
+ let out=[];for(let i=start;i<rows.length;i++){if(i>start && /^\d\./.test(rows[i][0]))break;out.push(rows[i])}return out;
+}
+function getField(rows,starts){let r=rows.find(x=>starts.some(s=>x[0].toLowerCase().startsWith(s.toLowerCase())));return r?r.slice(1).join(" — "):""}
+function render(){
+ $("towns").innerHTML=townNames.map((n,i)=>`<button class="town ${n===town?"active":""}" data-town-index="${i}">${n}<small>Consultar ordenanza</small></button>`).join("");
+ document.querySelectorAll("[data-town-index]").forEach(b=>b.addEventListener("click",()=>selectTown(townNames[Number(b.dataset.townIndex)])));
+ $("types").innerHTML=types.map(([k,n])=>`<button class="choice ${kind===k?'active':''}" onclick="selectKind('${k}')">${n}</button>`).join("");
+ if(town){$("ordinance").innerHTML=`<b>${town}</b><br><br>`+ordinanceHTML()+`<h4>Detalle de las bonificaciones municipales</h4>`+sectionRows().map(r=>{let l=String(r[0]||""),v=r.slice(1).join(" — ");return /^requisitos/i.test(l)&&v?`<b>${esc(l)}:</b><ol class="req-list">${v.split(";").map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`:r.length>1?`<b>${esc(l)}:</b> ${esc(v)}`:`<b>${esc(l)}</b>`}).join("<br><br>")} 
+ else $("ordinance").textContent="Seleccione un municipio.";
+ renderCharacteristics();
+}
+function selectTown(n){town=n;render()}
+function selectKind(k){kind=k;render()}
+
+const VALUE_TOWNS=["Los Alcázares","Águilas","Aledo","Cehegín","Jumilla","Molina de Segura","Santomera"];
+function isNoBenefit(rows){
+ const labels=kind==="familia"?["existencia / porcentaje","¿tiene bonificación?"]:["¿tiene bonificación?"];
+ return labels.some(label=>{const r=rows.find(x=>String(x[0]||"").toLowerCase().startsWith(label));return !!r && String(r.slice(1).join(" ")).trim().toLowerCase()==="no"});
+}
+function rowsAsHTML(rows){
+ return rows.map(r=>{
+  const label=String(r[0]||""), val=r.slice(1).join(" — ");
+  if(/^requisitos/i.test(label)&&val){
+   return `<li><b>${esc(label)}:</b><ol class="req-list">${val.split(";").map(x=>x.trim()).filter(Boolean).map(x=>`<li>${esc(x)}</li>`).join("")}</ol></li>`;
+  }
+  return `<li><b>${esc(label)}</b>${val?`: ${esc(val)}`:""}</li>`;
+ }).join("");
+}
+function renderCharacteristics(){
+ const box=$("characteristics"),calc=$("calc");calc.innerHTML="";$("summary").textContent="El porcentaje aparecerá aquí cuando pueda determinarse.";
+ if(!town||!kind){box.innerHTML='<p class="muted">Seleccione primero un municipio y una bonificación.</p>';return}
+ const rows=textForType();
+ if(isNoBenefit(rows)){
+  box.innerHTML=`<div class="notice-no">Este ayuntamiento no tiene regulada la bonificación, por lo que no se puede solicitar.</div>`;
+  $("summary").textContent="Bonificación no regulada en este municipio. No se puede solicitar.";return;
+ }
+ box.innerHTML=`<p><b>${esc(town)} · ${types.find(t=>t[0]===kind)[1]}</b></p>${ordinanceHTML()}<div class="info"><b>Requisitos y condiciones</b><ul class="req-list">${rowsAsHTML(rows)}</ul></div>
+ <div class="field"><label for="effectYear">Año de efectos solicitado</label><select id="effectYear"></select><p class="muted">La fecha de efectos será el 1 de enero del año elegido. Se permiten años anteriores y futuros.</p></div>`;
+ const sel=$("effectYear"), current=new Date().getFullYear();
+ for(let y=2024;y<=Math.max(2024,current+10);y++){let o=document.createElement("option");o.value=y;o.textContent=y;if(y===current)o.selected=true;sel.appendChild(o)}
+ if(kind==="familia"){
+  box.innerHTML+=`<div class="field"><label for="cat">Categoría de familia numerosa</label><select id="cat"><option value="general">General</option><option value="especial">Especial</option></select></div>`;
+  box.innerHTML+=`<div class="field"><label for="titleValidity">Validez del título de familia numerosa</label><input id="titleValidity" type="date"></div>`;
+  if(VALUE_TOWNS.includes(town))box.innerHTML+=`<div class="field"><label for="value">Valor catastral de la vivienda (€)</label><input id="value" type="number" min="0" step="0.01" placeholder="Ej. 180000"></div>`;
+  if(town==="Blanca")box.innerHTML+=`<div class="field"><label for="landType">Tipo de inmueble</label><select id="landType"><option value="urbano">Urbano</option><option value="rustico">Rústico</option></select></div>`;
+  if(town==="Caravaca"||town==="Yecla")box.innerHTML+=`<div class="field"><label for="children">Número de hijos</label><select id="children">${Array.from({length:10},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join("")}<option value="11">10 o más</option></select></div>`;
+  if(town==="Santomera")box.innerHTML+=`<div class="field"><label><input id="disability" type="checkbox" style="width:auto"> Algún miembro tiene discapacidad igual o superior al 33%</label></div>`;
+  box.querySelectorAll("input,select").forEach(el=>{el.addEventListener("change",calculate);el.addEventListener("input",calculate)});
+  calculate();
+ }else{
+  if(kind==="solar"){
+   box.innerHTML+=`<div class="field"><label for="solarKind">Tipo de instalación</label><select id="solarKind"><option value="electrica">Fotovoltaica / eléctrica</option><option value="termica">Térmica</option><option value="mixta">Térmica y eléctrica</option><option value="colectiva">Autoconsumo colectivo</option></select></div><div class="field"><label for="solarPower">Potencia instalada (kW), si procede</label><input id="solarPower" type="number" min="0" step="0.01" placeholder="Potencia en kW"></div>`;
+  }
+  if(kind==="solar"&&town==="Mula")box.innerHTML+=`<div class="field"><label for="solarFamily">Familia numerosa de categoría general</label><select id="solarFamily"><option value="no">No</option><option value="si">Sí</option></select></div>`;
+  if(kind==="empresas")box.innerHTML+=`<div class="field"><label for="companyActivity">Actividad</label><select id="companyActivity"><option value="urbanizacion">Urbanización, construcción o promoción inmobiliaria</option><option value="rehabilitacion">Rehabilitación (si procede según ordenanza)</option></select></div>`;
+  if(kind==="vpo")box.innerHTML+=`<div class="field"><label for="vpoYear">Año de bonificación desde la calificación definitiva</label><select id="vpoYear">${Array.from({length:6},(_,i)=>`<option value="${i+1}">${i+1}º año</option>`).join("")}</select><p class="muted">Los años adicionales solo se aplican si la ordenanza municipal prevé ampliación y se cumplen sus requisitos.</p></div>`;
+  box.querySelectorAll("input,select").forEach(el=>{el.addEventListener("change",calculateOther);el.addEventListener("input",calculateOther)});
+  calculateOther();
+ }
+}
+function calculateOther(){
+ const rows=textForType(), all=rows.map(r=>String(r[0]||"")+" "+r.slice(1).join(" ")).join(" ");
+ if(isNoBenefit(rows))return;
+ let pct=null,msg="";
+ if(kind==="solar"){
+  const p=Number($("solarPower")?.value||0), mode=$("solarKind")?.value||"electrica";
+  if(town==="Molina de Segura")pct=mode==="termica"?20:40;
+  else if(town==="Santomera")pct=(mode==="colectiva"||p>12)?50:(p>=3?40:null);
+  else if(town==="Abarán"&&p>0)pct=p<=10?10:p<=20?20:p<=40?30:p<=60?40:p<=100?50:null;
+  else {const matches=[...all.matchAll(/(\d{1,2})%/g)].map(x=>Number(x[1]));pct=matches.length?matches[0]:null;}
+  if(town==="Mula"&&$("solarFamily")?.value==="si")pct=75;
+  msg="Porcentaje orientativo extraído del Excel; sujeto al cumplimiento de los requisitos técnicos, plazos y límites de la ordenanza.";
+  if(town==="Abarán"&&!p){$("calc").innerHTML='<div class="result">Para instalaciones no residenciales, introduzca la potencia (kW) para calcular el tramo. En residencial el Excel no permite recuperar los umbrales catastrales del 25% y 50%.</div>';return;}
+ }else if(kind==="vpo"){
+  const yr=Number($("vpoYear")?.value||1);
+  const extensionYears=Number((all.match(/Plazo ampliado por ordenanza\s+(\d+)/i)||[])[1]||0);
+  if(yr<=3)pct=50;
+  else if(yr>3+extensionYears){$("calc").innerHTML='<div class="result">El periodo de bonificación indicado en el Excel ya habría finalizado.</div>';$("summary").textContent="Fuera del periodo bonificable.";return;}
+  else if(town==="Mazarrón")pct=yr===5?45:yr===6?40:50;
+  else {const ext=(all.match(/Porcentaje ampliado\s+(\d+)%/i)||[])[1];pct=ext?Number(ext):null;}
+  msg=yr<=3?"Bonificación general del 50% durante los tres primeros años.":"Porcentaje del periodo de ampliación indicado en la ordenanza municipal.";
+  if(/SMI|ingresos|renta/i.test(all)&&yr>3)msg+=" Pendiente de revisión de la renta/condiciones exigidas para la ampliación.";
+ }else if(kind==="empresas"){
+  const m=all.match(/% de bonificación\s+(\d+)%/i);pct=m?Number(m[1]):null;
+  if($("companyActivity")?.value==="rehabilitacion"){const r=all.match(/(\d+)%\s*\(rehabilitación\)/i);if(r)pct=Number(r[1]);}
+  msg="Porcentaje indicado en el Excel; deben acreditarse la actividad, la titularidad y los requisitos urbanísticos y tributarios.";
+ }
+ if(pct===null){$("calc").innerHTML='<div class="result">El porcentaje no puede determinarse con los datos del Excel y las características introducidas.</div>';$("summary").textContent="Pendiente de revisión municipal.";return;}
+ $("calc").innerHTML=`<div class="result"><div class="muted">Resultado orientativo</div><div class="big">${pct}%</div><b>Porcentaje indicado</b><p>${esc(msg)}</p></div>`;
+ $("summary").innerHTML=`<b>${pct}%</b><br>${esc(msg)}`;
+}
+function calculate(){
+ const rows=textForType();if(isNoBenefit(rows))return;
+ const cat=$("cat")?.value||"general", v=Number($("value")?.value);
+ let pct=null,msg="";
+ if(VALUE_TOWNS.includes(town)&&(!$("value")?.value||!Number.isFinite(v)||v<0)){
+  $("calc").innerHTML='<p class="muted">Introduzca el valor catastral para consultar el porcentaje.</p>';$("summary").textContent="Pendiente de introducir valor catastral.";return;
+ }
+ if(town==="Los Alcázares"){pct=v>300000?0:v>150000?(cat==="general"?25:35):(cat==="general"?40:60);msg=v>300000?"Más de 300.000 €: no corresponde bonificación.":v>150000?"Más de 150.000 € y hasta 300.000 €.":"Hasta 150.000 €."}
+ else if(town==="Águilas"){pct=v<=80000?(cat==="general"?60:90):v<=150000?(cat==="general"?50:80):(cat==="general"?40:70);msg="Tramo de valor catastral según Excel."}
+ else if(town==="Aledo"){pct=v<=30000?(cat==="general"?75:90):v<=100000?(cat==="general"?50:75):v<=150000?(cat==="general"?35:50):(cat==="general"?25:35);msg="Tramo de valor catastral según Excel."}
+ else if(town==="Cehegín"){pct=v<=69999.99?90:v<=79999.99?70:v<=89999.99?50:v<=99999.99?30:v<=109999.99?20:10;msg="Tramo de valor catastral según Excel."}
+ else if(town==="Jumilla"){pct=v<=70000?(cat==="general"?50:90):v<=100000?(cat==="general"?30:70):(cat==="general"?15:30);msg="Tramo de valor catastral según Excel."}
+ else if(town==="Molina de Segura"){pct=v<=90000?(cat==="general"?50:90):v<=120000?(cat==="general"?40:80):v<=150000?(cat==="general"?30:70):(cat==="general"?25:60);msg="Tramo de valor catastral según Excel."}
+ else if(town==="Santomera"){pct=v<=45000?(cat==="general"?70:90):v<=80000?(cat==="general"?60:90):v<=100000?(cat==="general"?55:85):v<=150000?(cat==="general"?40:70):null;if(pct!==null&&$("disability")?.checked)pct=Math.min(90,pct+30);msg="Tramos del Excel; discapacidad ≥33%: +30 puntos, máximo 90%."}
+ else if(town==="Blanca"){const t=$("landType")?.value||"urbano";pct=t==="urbano"?(cat==="general"?50:90):(cat==="general"?30:50);msg=`Inmueble ${t}, conforme al Excel.`}
+ else if(town==="Caravaca"){const n=Number($("children")?.value||1);pct=n>=10?90:n>=3?(n-1)*10:0;msg="20% con 3 hijos, aumentando 10 puntos por cada hijo adicional hasta 10 o más."}
+ else if(town==="Yecla"){const n=Number($("children")?.value||1);pct=n>=10?90:n>=8?70:n>=6?50:30;msg="Porcentaje según número de hijos seleccionado y tramos del Excel."}
+ else{
+  const text=rows.map(r=>r.slice(1).join(" ")).join(" ");
+  const pair=text.match(/(\d{1,2})%\s*general[^.]*?(\d{1,2})%\s*especial/i);
+  const single=text.match(/(\d{1,2})%\s*(?:familia numerosa|de la cuota|sobre la cuota)/i);
+  if(pair){pct=cat==="general"?Number(pair[1]):Number(pair[2]);msg="Porcentaje según categoría indicado en el Excel."}
+  else if(single){pct=Number(single[1]);msg="Porcentaje único indicado en el Excel."}
+  else if(/IPREM/i.test(text)){const rates=[...text.matchAll(/(\d{1,2})%/g)].map(x=>Number(x[1]));pct=rates.length?Math.max(...rates):null;msg="Pendiente de revisión de la renta para la aplicación de la bonificación, al depender de ingresos expresados en IPREM."}
+  else{$("calc").innerHTML='<div class="result">El Excel no permite determinar automáticamente el porcentaje con los datos disponibles.</div>';$("summary").textContent="Porcentaje pendiente de parametrización.";return}
+  if(/SMI|Salario Mínimo Interprofesional/i.test(text))msg="Pendiente de revisión de la renta para la aplicación de la bonificación, por estar condicionada a límites expresados en SMI.";
+ }
+ const familyText=rows.map(r=>r.slice(1).join(" ")).join(" ");
+ if(kind==="familia" && /SMI|Salario Mínimo Interprofesional/i.test(familyText)){
+  $("calc").innerHTML='<div class="result"><b>Pendiente de revisión de la renta para la aplicación de la bonificación.</b><p>La ordenanza condiciona el derecho a la bonificación a límites de ingresos expresados en veces el SMI. Debe comprobarse la renta de la unidad familiar antes de confirmar la aplicación.</p></div>';
+  $("summary").textContent="Pendiente de revisión de la renta para la aplicación de la bonificación.";
+  return;
+ }
+ if(kind==="familia" && /ingresos brutos anuales por miembro/i.test(familyText)){
+  $("calc").innerHTML='<div class="result"><b>Pendiente de revisión de la renta para la aplicación de la bonificación.</b><p>El porcentaje depende de los ingresos brutos anuales por miembro y de los tramos IPREM. Debe revisarse la renta antes de determinar si corresponde el 90% o el 60%.</p></div>';
+  $("summary").textContent="Pendiente de revisión de la renta para la aplicación de la bonificación.";
+  return;
+ }
+ if(pct===null){$("calc").innerHTML='<div class="result">El Excel no especifica porcentaje para este valor catastral. Consulte con el ayuntamiento.</div>';$("summary").textContent="Porcentaje no especificado.";return}
+ $("calc").innerHTML=`<div class="result"><div class="muted">Resultado orientativo</div><div class="big">${pct}%</div><b>${pct===0?"Sin porcentaje de bonificación":"Porcentaje indicado"}</b><p>${esc(msg)}</p></div>`;
+ $("summary").innerHTML=`<b>${pct}%</b><br>${esc(msg)}`;
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+function makePDF(){
+ if(!town||!kind){alert("Seleccione un municipio y una bonificación.");return}
+ if(isNoBenefit(textForType())){alert("Este ayuntamiento no tiene regulada la bonificación, por lo que no se puede solicitar.");return}
+ const val=id=>$(id)?.value?.trim()||"";
+ const txt=id=>$(id)?.selectedOptions?.[0]?.textContent?.trim()||val(id);
+ const safe=s=>esc(String(s??""));
+ const kindName=types.find(t=>t[0]===kind)?.[1]||kind;
+ const summary=$("summary")?.innerText?.trim()||"Pendiente de determinación";
+ const details=textForType()
+  .map(row => row.map(part => String(part ?? "")).filter(Boolean).join(": "))
+  .filter(Boolean)
+  .join(" · ");
+ const field=(label,value="",cls="")=>`<div class="field ${cls}"><div class="label">${safe(label)}</div><div class="value">${safe(value)||"&nbsp;"}</div></div>`;
+ const w=window.open("","_blank");
+ if(!w){alert("Permita las ventanas emergentes para generar el PDF.");return}
+ const logoData="data:image/png;base64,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";
+ w.document.open();
+ w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Solicitud IBI - ${safe(town)}</title>
+ <style>
+ @page{size:A4;margin:11mm}
+ *{box-sizing:border-box}
+ body{margin:0;color:#111;font:10px Arial,Helvetica,sans-serif;background:#fff}
+ .page{height:274mm;position:relative;page-break-after:always;overflow:hidden}
+ .page:last-child{page-break-after:auto}
+ .head{height:25mm;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #222;padding:0 0 5mm}
+ .logo{width:68mm;height:auto;object-fit:contain;object-position:left center}
+ .ref{text-align:right;font-weight:bold;font-size:10px;line-height:1.5}
+ h1{font-size:15px;text-align:right;margin:5mm 0 3mm;line-height:1.2}
+ .subtitle{text-align:right;font-size:11px;font-weight:bold;margin-bottom:4mm}
+ .section{background:#dedede;border:1px solid #777;padding:2.2mm 3mm;font-weight:bold;font-size:10px;margin-top:3mm}
+ .grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid #777;border-left:1px solid #777}
+ .field{min-height:14mm;border-right:1px solid #777;border-bottom:1px solid #777}
+ .field.wide{grid-column:1/-1}
+ .field.third{grid-column:span 1}
+ .label{font-size:8.5px;padding:1.5mm 2mm 1mm}
+ .value{min-height:7mm;background:#f3f6fc;padding:1.3mm 2mm;font-size:9.5px;overflow-wrap:anywhere;white-space:pre-wrap}
+ .inline-grid{display:grid;grid-template-columns:1.5fr 1fr 1fr}
+ .request{border:1px solid #777;padding:3mm;margin-top:2mm}
+ .request-title{font-weight:bold;font-size:11px;margin-bottom:2mm}
+ .request p{margin:1.5mm 0;line-height:1.35}
+ .request .result{font-weight:bold;font-size:12px;margin-top:2mm}
+ .detail{border:1px solid #999;background:#fafafa;padding:3mm;margin-top:2mm;line-height:1.35;max-height:48mm;overflow:hidden}
+ .detail strong{display:block;margin-bottom:1.5mm}
+ .checks{border:1px solid #777;padding:3mm;margin-top:3mm;line-height:1.45}
+ .checkline{display:flex;gap:2mm;align-items:flex-start;margin:1.5mm 0}
+ .square{width:5mm;height:5mm;border:1px solid #444;flex:none;margin-top:.5mm}
+ .disclaimer{font-size:8px;line-height:1.35;margin-top:3mm;color:#333}
+ .foot{position:absolute;bottom:0;left:0;right:0;border-top:1px solid #aaa;padding-top:2mm;display:flex;justify-content:space-between;font-size:7.5px;color:#555}
+ .signhead{text-align:center;font-size:15px;font-weight:bold;margin:20mm 0 12mm}
+ .place-date{font-size:13px;margin:0 3mm}
+ .signature{margin:48mm auto 0;width:75%;text-align:center}
+ .signature .rule{border-top:1px solid #222;margin-bottom:3mm}
+ .signature b{font-size:11px}
+ .sign-info{margin-top:5mm;line-height:1.8}
+ .instructions{margin:24mm 3mm 0;font-size:9px;line-height:1.5;color:#444}
+ @media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+ </style></head><body>
+ <section class="page">
+  <div class="head"><img class="logo" src="${logoData}" alt="Agencia Tributaria Región de Murcia"><div class="ref">P-IBI<br>DOCUMENTO DE SOLICITUD<br><span style="font-weight:normal">Borrador para revisión y firma</span></div></div>
+  <h1>IMPUESTO SOBRE BIENES INMUEBLES</h1><div class="subtitle">SOLICITUD DE BONIFICACIÓN</div>
+  <div class="section">DATOS DE LA PERSONA SOLICITANTE</div>
+  <div class="grid">
+   ${field("Apellidos y nombre o razón social",val("name"))}
+   ${field("NIF / NIE",val("nif"))}
+   ${field("DOMICILIO A EFECTOS DE NOTIFICACIONES",val("address"),"wide")}
+   <div class="inline-grid wide">
+    ${field("Código postal",val("postal"))}${field("Municipio",town)}${field("Provincia","Murcia")}
+   </div>
+   ${field("Correo electrónico",val("email"))}
+   ${field("Referencia catastral del inmueble",val("cad"))}
+   ${field("Datos del representante","")}
+   ${field("NIF del representante","")}
+  </div>
+  <div class="section">DATOS DE LA BONIFICACIÓN SOLICITADA</div>
+  <div class="grid">
+   ${field("Municipio donde radica el inmueble",town)}
+   ${field("Tipo de bonificación",kindName)}
+   ${field("Categoría / modalidad",kind==="familia"?val("cat"):"No procede")}
+   ${field("Ejercicio de aplicación",val("effectYear")||"Según normativa municipal")}
+  </div>
+  <div class="request">
+   <div class="request-title">SOLICITA</div>
+   <p>Que, teniendo por presentada esta solicitud y la documentación que, en su caso, se acompañe, se tramite la bonificación del Impuesto sobre Bienes Inmuebles que corresponda conforme a la ordenanza fiscal vigente del municipio indicado.</p>
+   <p class="result">Resultado orientativo de la consulta: ${safe(summary)}</p>
+  </div>
+  <div class="detail"><strong>CONDICIONES Y REQUISITOS MUNICIPALES</strong>${safe(details||"Consulte los requisitos específicos de la ordenanza fiscal municipal.")}</div>
+  <div class="checks">
+   <b>NOTIFICACIONES</b>
+   <div class="checkline"><span class="square"></span><span>Solicito que las notificaciones se practiquen por medios electrónicos cuando proceda legalmente.</span></div>
+   <div class="checkline"><span class="square"></span><span>Autorizo el envío de avisos de notificación al correo electrónico o teléfono que consten en esta solicitud.</span></div>
+  </div>
+  <p class="disclaimer">La presente solicitud es un documento orientativo generado con los datos facilitados por la persona interesada. No es un formulario oficial de la Agencia Tributaria ni del ayuntamiento, no acredita su presentación y no sustituye los impresos, requisitos o documentos exigidos por el órgano competente. Revise y complete la información antes de firmar y presentar.</p>
+  <div class="foot"><span>Solicitud orientativa · IBI · ${safe(town)}</span><span>Página 1 de 2</span></div>
+ </section>
+ <section class="page">
+  <div class="head"><img class="logo" src="${logoData}" alt="Agencia Tributaria Región de Murcia"><div class="ref">P-IBI<br>FIRMA DE LA SOLICITUD</div></div>
+  <div class="signhead">LUGAR, FECHA Y FIRMA</div>
+  <div class="place-date">En ________________________________________________, a ______ de __________________________ de __________.</div>
+  <div class="signature"><div class="rule"></div><b>Fdo.: ______________________________________________</b><div class="sign-info">Nombre y apellidos: ${safe(val("name"))}<br>NIF / NIE: ${safe(val("nif"))}</div></div>
+  <div class="instructions">La persona solicitante declara que los datos consignados son ciertos y que conoce que la concesión de la bonificación queda condicionada al cumplimiento de los requisitos previstos en la ordenanza fiscal aplicable. Antes de presentar, compruebe el procedimiento y el registro habilitado por el ayuntamiento correspondiente y adjunte la documentación justificativa exigida.</div>
+  <div class="foot"><span>Solicitud orientativa · IBI · ${safe(town)}</span><span>Página 2 de 2</span></div>
+ </section>
+ <script>window.onload=()=>setTimeout(()=>window.print(),600);<\/script></body></html>`);
+ w.document.close();
+}
+
+async function loadData(){
+ const townsBox=$("towns");
+ townsBox.innerHTML='<p class="muted">Cargando datos municipales…</p>';
+ try{
+  // El JSON debe publicarse junto a este HTML (misma carpeta/origen).
+  const response=await fetch("./datos-ibi.json",{cache:"no-store"});
+  if(!response.ok) throw new Error("No se pudo leer datos-ibi.json (HTTP "+response.status+").");
+  let payload=await response.json();
+  if(typeof payload==="string") payload=JSON.parse(payload);
+  if(!payload || typeof payload!=="object" || !payload.data || typeof payload.data!=="object"){
+   throw new Error("El JSON no contiene el apartado 'data'. Compruebe la salida del flujo de Power Automate.");
+  }
+  DATA=payload.data;
+  ORDINANCE=payload.ordinance && typeof payload.ordinance==="object" ? payload.ordinance : {};
+  townNames=Object.keys(DATA).sort((a,b)=>a.localeCompare(b,"es"));
+  if(!townNames.length) throw new Error("El JSON no contiene municipios.");
+  render();
+ }catch(error){
+  console.error("Error cargando datos IBI:",error);
+  townsBox.innerHTML='<div class="notice-no">No se han podido cargar los datos municipales. Compruebe que datos-ibi.json está publicado junto a esta página y que tiene permisos de lectura.<br><br><span style="font-weight:normal">'+esc(error.message||String(error))+'</span></div>';
+  $("types").innerHTML="";
+  $("ordinance").textContent="Datos no disponibles.";
+  $("characteristics").innerHTML='<p class="muted">No se puede realizar la consulta hasta que se carguen los datos.</p>';
+ }
+}
+
+loadData();
+
+
+</script></body></html>
