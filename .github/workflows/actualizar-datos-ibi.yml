@@ -1,0 +1,54 @@
+
+name: Actualizar datos IBI desde Power Automate
+
+on:
+  repository_dispatch:
+    types: [actualizar_ibi]
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar-json:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Validar y actualizar datos-ibi.json
+        env:
+          EVENT_PAYLOAD: ${{ toJson(github.event.client_payload) }}
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const payload = JSON.parse(process.env.EVENT_PAYLOAD || '{}');
+          let json = payload.json;
+
+          if (!json) {
+            throw new Error("No se ha recibido el campo json.");
+          }
+
+          if (typeof json !== 'string') {
+            json = JSON.stringify(json);
+          }
+
+          const parsed = JSON.parse(json);
+
+          if (!parsed || typeof parsed !== 'object' || !parsed.data) {
+            throw new Error("El JSON recibido no contiene el apartado data.");
+          }
+
+          fs.writeFileSync('datos-ibi.json', JSON.stringify(parsed) + '\n', 'utf8');
+          NODE
+
+      - name: Guardar cambios
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos-ibi.json
+          if git diff --cached --quiet; then
+            echo "No hay cambios."
+          else
+            git commit -m "Actualizar datos IBI desde Power Automate"
+            git push
+          fi
