@@ -27,7 +27,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #9eabb9;border-ra
 <main class="wrap">
 <h1>Consulta de bonificaciones del IBI</h1>
 <p class="sub">Seleccione el municipio y la bonificación para consultar sus condiciones y, cuando los datos permiten determinarlo, calcular el porcentaje aplicable.</p>
-<div class="panel"><h2>¿En qué municipio está la vivienda?</h2><p class="sub">Elija el municipio al que corresponde el inmueble. La información se adapta a los datos del Excel facilitado y a la referencia normativa municipal indicada.</p><div id="towns" class="towns"></div></div>
+<div class="panel"><h2>¿En qué municipio está la vivienda?</h2><p class="sub">Elija el municipio al que corresponde el inmueble. La información se adapta a los datos facilitados y a la referencia normativa municipal indicada.</p><div id="towns" class="towns"></div></div>
 <div class="panel"><h2>1. ¿Qué bonificación quiere solicitar?</h2><div id="types" class="choices"></div></div>
 <div class="row">
 <section>
@@ -46,7 +46,7 @@ input,select,textarea{width:100%;padding:10px;border:1px solid #9eabb9;border-ra
 </div></section>
 <aside><div class="panel"><h3>Información municipal</h3><div id="ordinance" class="muted">Seleccione un municipio.</div></div><div class="panel"><h3>Resultado de la consulta</h3><div id="summary" class="muted">El porcentaje aparecerá aquí cuando pueda determinarse con los datos disponibles.</div></div></aside>
 </div>
-<footer>Prototipo inicial elaborado a partir del Excel aportado. Antes de publicarlo o utilizarlo para resolver solicitudes, debe revisarse jurídicamente cada regla y completar los campos que el Excel no especifica con claridad.</footer>
+<footer>Prototipo inicial elaborado para facilitar la consulta y la elaboración de los beneficios fiscales. </footer>
 </main>
 <script>
 // Los datos se cargan desde datos-ibi.json, generado por Power Automate.
@@ -166,13 +166,13 @@ function calculateOther(){
   else if(town==="Abarán"&&p>0)pct=p<=10?10:p<=20?20:p<=40?30:p<=60?40:p<=100?50:null;
   else {const matches=[...all.matchAll(/(\d{1,2})%/g)].map(x=>Number(x[1]));pct=matches.length?matches[0]:null;}
   if(town==="Mula"&&$("solarFamily")?.value==="si")pct=75;
-  msg="Porcentaje orientativo extraído del Excel; sujeto al cumplimiento de los requisitos técnicos, plazos y límites de la ordenanza.";
-  if(town==="Abarán"&&!p){$("calc").innerHTML='<div class="result">Para instalaciones no residenciales, introduzca la potencia (kW) para calcular el tramo. En residencial el Excel no permite recuperar los umbrales catastrales del 25% y 50%.</div>';return;}
+  msg="Porcentaje orientativo; sujeto al cumplimiento de los requisitos técnicos, plazos y límites de la ordenanza.";
+  if(town==="Abarán"&&!p){$("calc").innerHTML='<div class="result">Para instalaciones no residenciales, introduzca la potencia (kW) para calcular el tramo. En residencial no permite recuperar los umbrales catastrales del 25% y 50%.</div>';return;}
  }else if(kind==="vpo"){
   const yr=Number($("vpoYear")?.value||1);
   const extensionYears=Number((all.match(/Plazo ampliado por ordenanza\s+(\d+)/i)||[])[1]||0);
   if(yr<=3)pct=50;
-  else if(yr>3+extensionYears){$("calc").innerHTML='<div class="result">El periodo de bonificación indicado en el Excel ya habría finalizado.</div>';$("summary").textContent="Fuera del periodo bonificable.";return;}
+  else if(yr>3+extensionYears){$("calc").innerHTML='<div class="result">El periodo de bonificación ya habría finalizado.</div>';$("summary").textContent="Fuera del periodo bonificable.";return;}
   else if(town==="Mazarrón")pct=yr===5?45:yr===6?40:50;
   else {const ext=(all.match(/Porcentaje ampliado\s+(\d+)%/i)||[])[1];pct=ext?Number(ext):null;}
   msg=yr<=3?"Bonificación general del 50% durante los tres primeros años.":"Porcentaje del periodo de ampliación indicado en la ordenanza municipal.";
@@ -180,9 +180,9 @@ function calculateOther(){
  }else if(kind==="empresas"){
   const m=all.match(/% de bonificación\s+(\d+)%/i);pct=m?Number(m[1]):null;
   if($("companyActivity")?.value==="rehabilitacion"){const r=all.match(/(\d+)%\s*\(rehabilitación\)/i);if(r)pct=Number(r[1]);}
-  msg="Porcentaje indicado en el Excel; deben acreditarse la actividad, la titularidad y los requisitos urbanísticos y tributarios.";
+  msg="Porcentaje provisional; deben acreditarse la actividad, la titularidad y los requisitos urbanísticos y tributarios.";
  }
- if(pct===null){$("calc").innerHTML='<div class="result">El porcentaje no puede determinarse con los datos del Excel y las características introducidas.</div>';$("summary").textContent="Pendiente de revisión municipal.";return;}
+ if(pct===null){$("calc").innerHTML='<div class="result">El porcentaje no puede determinarse con las características introducidas.</div>';$("summary").textContent="Pendiente de revisión municipal.";return;}
  $("calc").innerHTML=`<div class="result"><div class="muted">Resultado orientativo</div><div class="big">${pct}%</div><b>Porcentaje indicado</b><p>${esc(msg)}</p></div>`;
  $("summary").innerHTML=`<b>${pct}%</b><br>${esc(msg)}`;
 }
@@ -194,23 +194,23 @@ function calculate(){
   $("calc").innerHTML='<p class="muted">Introduzca el valor catastral para consultar el porcentaje.</p>';$("summary").textContent="Pendiente de introducir valor catastral.";return;
  }
  if(town==="Los Alcázares"){pct=v>300000?0:v>150000?(cat==="general"?25:35):(cat==="general"?40:60);msg=v>300000?"Más de 300.000 €: no corresponde bonificación.":v>150000?"Más de 150.000 € y hasta 300.000 €.":"Hasta 150.000 €."}
- else if(town==="Águilas"){pct=v<=80000?(cat==="general"?60:90):v<=150000?(cat==="general"?50:80):(cat==="general"?40:70);msg="Tramo de valor catastral según Excel."}
- else if(town==="Aledo"){pct=v<=30000?(cat==="general"?75:90):v<=100000?(cat==="general"?50:75):v<=150000?(cat==="general"?35:50):(cat==="general"?25:35);msg="Tramo de valor catastral según Excel."}
- else if(town==="Cehegín"){pct=v<=69999.99?90:v<=79999.99?70:v<=89999.99?50:v<=99999.99?30:v<=109999.99?20:10;msg="Tramo de valor catastral según Excel."}
- else if(town==="Jumilla"){pct=v<=70000?(cat==="general"?50:90):v<=100000?(cat==="general"?30:70):(cat==="general"?15:30);msg="Tramo de valor catastral según Excel."}
- else if(town==="Molina de Segura"){pct=v<=90000?(cat==="general"?50:90):v<=120000?(cat==="general"?40:80):v<=150000?(cat==="general"?30:70):(cat==="general"?25:60);msg="Tramo de valor catastral según Excel."}
- else if(town==="Santomera"){pct=v<=45000?(cat==="general"?70:90):v<=80000?(cat==="general"?60:90):v<=100000?(cat==="general"?55:85):v<=150000?(cat==="general"?40:70):null;if(pct!==null&&$("disability")?.checked)pct=Math.min(90,pct+30);msg="Tramos del Excel; discapacidad ≥33%: +30 puntos, máximo 90%."}
- else if(town==="Blanca"){const t=$("landType")?.value||"urbano";pct=t==="urbano"?(cat==="general"?50:90):(cat==="general"?30:50);msg=`Inmueble ${t}, conforme al Excel.`}
+ else if(town==="Águilas"){pct=v<=80000?(cat==="general"?60:90):v<=150000?(cat==="general"?50:80):(cat==="general"?40:70);msg="Tramo de valor catastral."}
+ else if(town==="Aledo"){pct=v<=30000?(cat==="general"?75:90):v<=100000?(cat==="general"?50:75):v<=150000?(cat==="general"?35:50):(cat==="general"?25:35);msg="Tramo de valor catastral."}
+ else if(town==="Cehegín"){pct=v<=69999.99?90:v<=79999.99?70:v<=89999.99?50:v<=99999.99?30:v<=109999.99?20:10;msg="Tramo de valor catastral."}
+ else if(town==="Jumilla"){pct=v<=70000?(cat==="general"?50:90):v<=100000?(cat==="general"?30:70):(cat==="general"?15:30);msg="Tramo de valor catastral."}
+ else if(town==="Molina de Segura"){pct=v<=90000?(cat==="general"?50:90):v<=120000?(cat==="general"?40:80):v<=150000?(cat==="general"?30:70):(cat==="general"?25:60);msg="Tramo de valor catastral."}
+ else if(town==="Santomera"){pct=v<=45000?(cat==="general"?70:90):v<=80000?(cat==="general"?60:90):v<=100000?(cat==="general"?55:85):v<=150000?(cat==="general"?40:70):null;if(pct!==null&&$("disability")?.checked)pct=Math.min(90,pct+30);msg="Tramos; discapacidad ≥33%: +30 puntos, máximo 90%."}
+ else if(town==="Blanca"){const t=$("landType")?.value||"urbano";pct=t==="urbano"?(cat==="general"?50:90):(cat==="general"?30:50);msg=`Inmueble ${t}, `}
  else if(town==="Caravaca"){const n=Number($("children")?.value||1);pct=n>=10?90:n>=3?(n-1)*10:0;msg="20% con 3 hijos, aumentando 10 puntos por cada hijo adicional hasta 10 o más."}
- else if(town==="Yecla"){const n=Number($("children")?.value||1);pct=n>=10?90:n>=8?70:n>=6?50:30;msg="Porcentaje según número de hijos seleccionado y tramos del Excel."}
+ else if(town==="Yecla"){const n=Number($("children")?.value||1);pct=n>=10?90:n>=8?70:n>=6?50:30;msg="Porcentaje según número de hijos seleccionado y tramos indicados en ordenanza."}
  else{
   const text=rows.map(r=>r.slice(1).join(" ")).join(" ");
   const pair=text.match(/(\d{1,2})%\s*general[^.]*?(\d{1,2})%\s*especial/i);
   const single=text.match(/(\d{1,2})%\s*(?:familia numerosa|de la cuota|sobre la cuota)/i);
-  if(pair){pct=cat==="general"?Number(pair[1]):Number(pair[2]);msg="Porcentaje según categoría indicado en el Excel."}
-  else if(single){pct=Number(single[1]);msg="Porcentaje único indicado en el Excel."}
+  if(pair){pct=cat==="general"?Number(pair[1]):Number(pair[2]);msg="Porcentaje según categoría indicado en ordenanza."}
+  else if(single){pct=Number(single[1]);msg="Porcentaje único indicado en ordenanza."}
   else if(/IPREM/i.test(text)){const rates=[...text.matchAll(/(\d{1,2})%/g)].map(x=>Number(x[1]));pct=rates.length?Math.max(...rates):null;msg="Pendiente de revisión de la renta para la aplicación de la bonificación, al depender de ingresos expresados en IPREM."}
-  else{$("calc").innerHTML='<div class="result">El Excel no permite determinar automáticamente el porcentaje con los datos disponibles.</div>';$("summary").textContent="Porcentaje pendiente de parametrización.";return}
+  else{$("calc").innerHTML='<div class="result">no se puede determinar automáticamente el porcentaje con los datos disponibles.</div>';$("summary").textContent="Porcentaje pendiente de parametrización.";return}
   if(/SMI|Salario Mínimo Interprofesional/i.test(text))msg="Pendiente de revisión de la renta para la aplicación de la bonificación, por estar condicionada a límites expresados en SMI.";
  }
  const familyText=rows.map(r=>r.slice(1).join(" ")).join(" ");
@@ -224,7 +224,7 @@ function calculate(){
   $("summary").textContent="Pendiente de revisión de la renta para la aplicación de la bonificación.";
   return;
  }
- if(pct===null){$("calc").innerHTML='<div class="result">El Excel no especifica porcentaje para este valor catastral. Consulte con el ayuntamiento.</div>';$("summary").textContent="Porcentaje no especificado.";return}
+ if(pct===null){$("calc").innerHTML='<div class="result">no se especifica porcentaje para este valor catastral. Consulte con el ayuntamiento.</div>';$("summary").textContent="Porcentaje no especificado.";return}
  $("calc").innerHTML=`<div class="result"><div class="muted">Resultado orientativo</div><div class="big">${pct}%</div><b>${pct===0?"Sin porcentaje de bonificación":"Porcentaje indicado"}</b><p>${esc(msg)}</p></div>`;
  $("summary").innerHTML=`<b>${pct}%</b><br>${esc(msg)}`;
 }
