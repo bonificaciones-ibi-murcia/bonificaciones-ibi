@@ -62,11 +62,26 @@ function fechaLarga(fecha){
 function ordinanceHTML(){
  const o=ORDINANCE[town];
  if(!o)return `<div class="info"><b>Ordenanza reguladora de las bonificaciones del IBI</b><br>Revisar ordenanza.</div>`;
- const fechaPub=fechaLarga(o.published);
- const bormLine=o.ref==='BORM nº 38' ? `BORM n.º 38, de ${esc(fechaPub)}` : `BORM, de ${esc(fechaPub)}`;
- const publicacion=/^\d+$/.test(o.ref) ? `Publicación n.º ${esc(o.ref)}` : `Referencia: ${esc(o.ref)}`;
- const entrada=o.effective==='Pendiente' ? 'Entrada en vigor: pendiente de confirmar' : `Entrada en vigor: ${esc(fechaLarga(o.effective))}`;
- return `<div class="info"><b>Ordenanza reguladora de las bonificaciones del IBI</b><br>${bormLine}<br>${publicacion}<br>${entrada}</div>`;
+
+ const fechaPub=fechaLarga(o.published || "Fecha no disponible");
+ const numeroBorm=String(o.borm || "").trim();
+ const tieneFecha=!!o.published && !/^revisar/i.test(String(o.published));
+
+ const bormLine=numeroBorm
+  ? `Publicado en el BORM n.º ${esc(numeroBorm)}${tieneFecha ? `, de ${esc(fechaPub)}` : ""}`
+  : (tieneFecha ? `Publicado en el BORM, de ${esc(fechaPub)}` : "Publicación en el BORM: pendiente de comprobar");
+
+ const ref=String(o.ref || "").trim();
+ const publicacion=/^\d+$/.test(ref)
+  ? `Referencia de ordenanza: ${esc(ref)}`
+  : (ref && !/^revisar/i.test(ref) ? `Referencia: ${esc(ref)}` : "");
+
+ const tieneEntrada=!!o.effective && !/^revisar/i.test(String(o.effective));
+ const entrada=tieneEntrada
+  ? (o.effective==="Pendiente" ? "Entrada en vigor: pendiente de confirmar" : `Entrada en vigor: ${esc(fechaLarga(o.effective))}`)
+  : "Entrada en vigor: pendiente de comprobar";
+
+ return `<div class="info"><b>Ordenanza reguladora de las bonificaciones del IBI</b><br>${bormLine}${publicacion ? `<br>${publicacion}` : ""}<br>${entrada}</div>`;
 }
 
 const types=[
