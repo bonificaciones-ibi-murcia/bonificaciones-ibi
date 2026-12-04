@@ -59,6 +59,7 @@ function fechaLarga(fecha){
  const meses=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
  return `${d} de ${meses[m-1]} de ${y}`;
 }
+
 function ordinanceHTML(){
  const o=ORDINANCE[town];
  if(!o)return `<div class="info"><b>Ordenanza reguladora de las bonificaciones del IBI</b><br>Revisar ordenanza.</div>`;
@@ -81,8 +82,15 @@ function ordinanceHTML(){
   ? (o.effective==="Pendiente" ? "Entrada en vigor: pendiente de confirmar" : `Entrada en vigor: ${esc(fechaLarga(o.effective))}`)
   : "Entrada en vigor: pendiente de comprobar";
 
- return `<div class="info"><b>Ordenanza reguladora de las bonificaciones del IBI</b><br>${bormLine}${publicacion ? `<br>${publicacion}` : ""}<br>${entrada}</div>`;
+ const enlace=String(o.link || "").trim();
+ const enlaceSeguro=/^https?:\/\/\S+$/i.test(enlace) ? enlace : "";
+ const enlaceHTML=enlaceSeguro
+  ? `<br><a href="${esc(enlaceSeguro)}" target="_blank" rel="noopener noreferrer">Consultar ordenanza en el BORM</a>`
+  : "";
+
+ return `<div class="info"><b>Ordenanza reguladora de las bonificaciones del IBI</b><br>${bormLine}${publicacion ? `<br>${publicacion}` : ""}<br>${entrada}${enlaceHTML}</div>`;
 }
+
 
 const types=[
 ["familia","Familia numerosa"],["solar","Energía solar / placas solares"],["vpo","Vivienda de protección oficial (VPO)"],["empresas","Empresas de urbanización, construcción y promoción inmobiliaria"]
